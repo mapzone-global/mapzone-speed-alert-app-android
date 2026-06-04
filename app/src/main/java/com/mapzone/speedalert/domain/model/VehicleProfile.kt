@@ -13,10 +13,10 @@ data class VehicleProfile(
     val weightKg: Int = 1500,
 ) {
     /**
-     * Map về vehicle-class V3 (1..5) dựa trên seats/weight — tham khảo routing.txt.
+     * Map về vehicle-class (1..5) dựa trên seats/weight — tham khảo routing.txt.
      * Truck dùng class theo weight; passenger car theo seats.
      */
-    fun resolveV3VehicleClass(): Int = when (type) {
+    fun resolveVehicleClass(): Int = when (type) {
         VehicleType.MOTORCYCLE, VehicleType.BIKE -> 1
         VehicleType.CAR -> when {
             seats <= 12 -> 1

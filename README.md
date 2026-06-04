@@ -1,44 +1,44 @@
 # Mapzone Speed Alert SDK — Android Integration Guide
 
-> **Tích hợp Navigation SDK:** [maps.vietmap.vn](https://maps.vietmap.vn/).
-> **Tích hợp Speed Alert SDK:** Liên hệ Zalo OA [Mapzone Support](https://zalo.me/3189066936017422854)
+> **Navigation SDK integration:** [maps.vietmap.vn](https://maps.vietmap.vn/).
+> **Speed Alert SDK integration:** Contact Zalo OA [Mapzone Support](https://zalo.me/3189066936017422854)
 
 ---
 
-## Giới thiệu
+## Introduction
 
-Mapzone Speed Alert SDK cung cấp khả năng cảnh báo tốc độ theo thời gian thực dựa trên dữ liệu GPS của thiết bị. SDK xử lý toàn bộ logic sau đó trả về kết quả dưới dạng **ảnh bitmap biển báo** cùng **khoảng cách** đến mỗi điểm cảnh báo phía trước — ứng dụng chỉ cần nhận và hiển thị dữ liệu đó lên UI.
+The Mapzone Speed Alert SDK provides real-time speed alerts based on the device's GPS data. The SDK handles all the logic and returns results as **sign bitmap images** together with the **distance** to each upcoming alert point — the app only needs to receive and render that data on its UI.
 
-SDK hỗ trợ hai hướng tích hợp:
+The SDK supports two integration approaches:
 
-| | Hướng A | Hướng B |
+| | Approach A | Approach B |
 |---|---|---|
-| **Mô tả** | Speed Alert độc lập | Speed Alert + Navigation |
-| **Khi nào dùng** | Chỉ cần cảnh báo tốc độ, không cần dẫn đường | Ứng dụng có chức năng điều hướng (xây dựng tuyến đường) |
-| **Độ chính xác GPS** | GPS thô từ thiết bị | GPS đã snap về tuyến đường → chính xác hơn |
-| **Dependency bổ sung** | Không | Vietmap Navigation SDK |
+| **Description** | Standalone Speed Alert | Speed Alert + Navigation |
+| **When to use** | You only need speed alerts, no turn-by-turn navigation | Your app has navigation features (route building) |
+| **GPS accuracy** | Raw GPS from the device | GPS snapped to the route → more accurate |
+| **Extra dependency** | None | Vietmap Navigation SDK |
 
 ---
 
-## Mục lục
+## Table of Contents
 
-1. [Cài đặt chung](#1-cài-đặt-chung)
-2. [Hướng A — Speed Alert độc lập](#2-hướng-a--speed-alert-độc-lập)
-3. [Hướng B — Speed Alert kết hợp Navigation](#3-hướng-b--speed-alert-kết-hợp-navigation)
-4. [Dữ liệu SDK trả về](#4-dữ-liệu-sdk-trả-về)
-5. [Âm thanh cảnh báo](#5-âm-thanh-cảnh-báo)
-6. [Quản lý vòng đời](#6-quản-lý-vòng-đời)
-7. [Câu hỏi thường gặp](#7-câu-hỏi-thường-gặp)
+1. [Common Setup](#1-common-setup)
+2. [Approach A — Standalone Speed Alert](#2-approach-a--standalone-speed-alert)
+3. [Approach B — Speed Alert with Navigation](#3-approach-b--speed-alert-with-navigation)
+4. [Data Returned by the SDK](#4-data-returned-by-the-sdk)
+5. [Alert Audio](#5-alert-audio)
+6. [Lifecycle Management](#6-lifecycle-management)
+7. [FAQ](#7-faq)
 
 ---
 
-## 1. Cài đặt chung
+## 1. Common Setup
 
-Phần này áp dụng cho **cả hai hướng** tích hợp.
+This section applies to **both** integration approaches.
 
 ### 1.1 Repository
 
-Thêm JitPack vào `settings.gradle.kts`:
+Add JitPack to `settings.gradle.kts`:
 
 ```kotlin
 dependencyResolutionManagement {
@@ -52,29 +52,29 @@ dependencyResolutionManagement {
 
 ### 1.2 Dependency
 
-**Hướng A** — chỉ cần Speed Alert:
+**Approach A** — Speed Alert only:
 
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.mapzone-global:mapzone_speed_alert_android:1.0.0")
+    implementation("com.github.mapzone-global:mapzone_speed_alert_android:2.0.0")
 }
 ```
 
-**Hướng B** — Speed Alert + Navigation, thêm Vietmap Navigation SDK:
+**Approach B** — Speed Alert + Navigation, add the Vietmap Navigation SDK:
 
 ```kotlin
 dependencies {
-    implementation("com.github.mapzone-global:mapzone_speed_alert_android:1.0.0")
+    implementation("com.github.mapzone-global:mapzone_speed_alert_android:2.0.0")
 
-    // Vietmap Maps SDK — hiển thị bản đồ nền
+    // Vietmap Maps SDK — renders the base map
     implementation("com.github.vietmap-company:maps-sdk-android:4.1.1")
 
-    // Vietmap Navigation — điều hướng, SnapToRoute, LocationEngine
+    // Vietmap Navigation — navigation, SnapToRoute, LocationEngine
     implementation("com.github.vietmap-company:maps-sdk-navigation-android:2.6.5")
     implementation("com.github.vietmap-company:maps-sdk-navigation-ui-android:2.6.5")
 
-    // Vietmap Services — gọi API tính tuyến đường và các tiện ích GeoJSON/Turf
+    // Vietmap Services — route calculation API and GeoJSON/Turf utilities
     implementation("com.github.vietmap-company:vietmap-services-android:1.1.2")
     implementation("com.github.vietmap-company:vietmap-services-core:1.0.0")
     implementation("com.github.vietmap-company:vietmap-services-directions-models:1.0.1")
@@ -85,23 +85,23 @@ dependencies {
 
 ### 1.3 API Key
 
-SDK cần các thông tin xác thực sau. Lưu trong `local.properties` và **không commit file này**:
+The SDK requires the following credentials. Store them in `local.properties` and **do not commit this file**:
 
 ```properties
 # local.properties
 
-# Mapzone Speed Alert credentials (liên hệ Zalo OA để lấy)
+# Mapzone Speed Alert credentials (contact Zalo OA to obtain them)
 SPEED_ALERT_BASE_URL=https://driving.map.zone
 SPEED_ALERT_API_KEY_ID=your_api_key_id
 SPEED_ALERT_API_KEY=your_api_key
-APP_BUNDLE_ID=com.your.app.package   # phải khớp với applicationId
+APP_BUNDLE_ID=com.your.app.package   # must match applicationId
 VEHICLE_ID=your_vehicle_id
 
-# Vietmap Map key (chỉ cần nếu dùng Hướng B hoặc hiển thị bản đồ)
+# Vietmap Map key (only needed for Approach B or to display a map)
 VIETMAP_API_KEY=your_vietmap_api_key
 ```
 
-Đọc giá trị vào `BuildConfig` trong `app/build.gradle.kts`:
+Expose the values to `BuildConfig` in `app/build.gradle.kts`:
 
 ```kotlin
 android {
@@ -125,19 +125,19 @@ android {
 <uses-permission android:name="android.permission.INTERNET" />
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-<!-- Tùy chọn: giữ GPS chạy khi màn hình tắt -->
+<!-- Optional: keep GPS running while the screen is off -->
 <uses-permission android:name="android.permission.WAKE_LOCK" />
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 ```
 
-`ACCESS_FINE_LOCATION` là runtime permission — yêu cầu người dùng cấp quyền trước khi gọi bất kỳ API GPS nào.
+`ACCESS_FINE_LOCATION` is a runtime permission — request it from the user before calling any GPS API.
 
 ---
 
-## 2. Hướng A — Speed Alert độc lập
+## 2. Approach A — Standalone Speed Alert
 
-Dùng khi ứng dụng **không có chức năng điều hướng**. SDK nhận GPS thô từ thiết bị và tự xử lý map-matching.
+Use this when your app has **no navigation feature**. The SDK takes raw GPS from the device and performs map-matching itself.
 
 ### Flow
 
@@ -151,88 +151,88 @@ Dùng khi ứng dụng **không có chức năng điều hướng**. SDK nhận 
 │      │  lat, lng, speed (m/s), bearing, accuracy                 │
 │      ▼                                                           │
 │  ① updateLocation(lat, lng, speedKmh, bearing)                  │
-│      │  [Tải zone data từ server nếu cần]                        │
+│      │  [Download zone data from server if needed]               │
 │      ▼                                                           │
 │  ② processGps(lat, lng, bearing, speedKmh, accuracy)            │
-│      │  [Map-matching + tra cứu biển báo]                        │
+│      │  [Map-matching + sign lookup]                             │
 │      │                                                           │
-│      ├──► BitmapCallback.onBitmap(...)   ← giao diện biển báo    │
-│      ├──► ReadyCallback.onReady(...)     ← engine sẵn sàng       │
-│      └──► ResultCallback.onResult(...)  ← lỗi / thành công       │
+│      ├──► BitmapCallback.onBitmap(...)   ← sign UI               │
+│      ├──► ReadyCallback.onReady(...)     ← engine ready          │
+│      └──► ResultCallback.onResult(...)  ← error / success        │
 │                                                                  │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-### Khởi tạo ZoneNetworkManager
+### Initialize ZoneNetworkManager
 
 ```java
 ZoneNetworkManager manager = new ZoneNetworkManager(
     BuildConfig.SPEED_ALERT_BASE_URL,
     BuildConfig.SPEED_ALERT_API_KEY_ID,
     BuildConfig.SPEED_ALERT_API_KEY,
-    BuildConfig.APP_BUNDLE_ID,   // phải khớp applicationId
+    BuildConfig.APP_BUNDLE_ID,   // must match applicationId
     BuildConfig.VEHICLE_ID,
-    VehicleType.CAR.getValue(), // loại xe (xem bảng VehicleType bên dưới)
-    5,                          // số ghế
-    1500.0                      // khối lượng xe (kg)
+    VehicleType.CAR.getValue(), // vehicle type (see the VehicleType table below)
+    5,                          // number of seats
+    1500.0                      // vehicle weight (kg)
 );
 ```
 
-### Đăng ký callback
+### Register callbacks
 
 ```java
-// Nhận biển báo mỗi GPS tick (xem chi tiết tại mục 4)
+// Receive signs on every GPS tick (see section 4 for details)
 manager.setBitmapCallback((currentBmp, speedStatus,
                            nextBmp, nextDist,
                            cameraBmp, cameraDist,
                            tollBmp, tollDist,
                            voiceWav) -> {
-    // Cập nhật UI với dữ liệu nhận được
-    // Toàn bộ callback chạy trên main thread — có thể update View trực tiếp
+    // Update the UI with the received data
+    // The entire callback runs on the main thread — you can update Views directly
 });
 
-// Biết khi nào engine đã tải xong dữ liệu vùng
+// Know when the engine has finished loading zone data
 manager.setReadyCallback((isReady, linkCount, alertCount) -> {
     if (isReady) {
-        // Engine sẵn sàng, bắt đầu hiển thị biển báo
+        // Engine is ready, start displaying signs
     }
 });
 
-// Theo dõi lỗi (hết hạn API key, lỗi mạng, v.v.)
+// Track errors (expired API key, network errors, etc.)
 manager.setResultCallback((success, errorCode, errorMessage) -> {
     if (!success) {
-        Log.w("SpeedAlert", "Lỗi " + errorCode + ": " + errorMessage);
+        Log.w("SpeedAlert", "Error " + errorCode + ": " + errorMessage);
     }
 });
 ```
 
-### Feed GPS vào SDK
+### Feed GPS into the SDK
 
-Mỗi lần nhận cập nhật GPS, gọi **hai method theo thứ tự**:
+On every GPS update, call **two methods in order**:
 
 ```java
-// Bước 1: Thông báo vị trí → SDK tải zone data nếu cần
-//   speedKmh: tốc độ km/h (chuyển từ location.getSpeed() * 3.6)
-//   bearing:  hướng di chuyển (degrees, 0 = Bắc)
+// Step 1: Report the location → the SDK downloads zone data if needed
+//   speedKmh: speed in km/h (convert from location.getSpeed() * 3.6)
+//   bearing:  heading (degrees, 0 = North)
 manager.updateLocation(lat, lng, speedKmh, bearing);
 
-// Bước 2: Chạy map-matching và tra cứu biển báo
+// Step 2: Run map-matching and sign lookup
 manager.processGps(lat, lng, bearing, speedKmh, accuracy);
 ```
 
-> **Lưu ý:** Gọi cả hai method với mỗi frame GPS. SDK tự throttle request mạng bên trong — việc gọi ở tần suất cao (1–2 Hz) không gây tốn bandwidth.
+> **Note:** Call both methods on every GPS frame. The SDK throttles network requests internally — calling at a high frequency (1–2 Hz) does not waste bandwidth.
 
-### Dừng và giải phóng
+### Stop and release
 
 ```java
-manager.reset();  // Xóa zone data, giải phóng bộ nhớ native
+manager.reset();  // Clear zone data, free native memory
 ```
 
 ---
 
-## 3. Hướng B — Speed Alert kết hợp Navigation
+## 3. Approach B — Speed Alert with Navigation
 
-Dùng khi ứng dụng **đã có hoặc muốn tích hợp điều hướng**. Khi xe bám theo một tuyến đường, vị trí GPS được **snap về tuyến** trước khi đưa vào SDK — giúp map-matching chính xác hơn, đặc biệt ở các giao lộ và đường song song.
+Use this when your app **already has, or wants to integrate, navigation**. When the vehicle follows a route, the GPS position is **snapped to the route** before being fed into the SDK — making map-matching more accurate, especially at intersections and parallel roads.
 
 ### Flow
 
@@ -242,12 +242,12 @@ Dùng khi ứng dụng **đã có hoặc muốn tích hợp điều hướng**. 
 │  GPS Hardware                                                    │
 │      │                                                           │
 │      ▼                                                           │
-│  VietmapNavigation (xây dựng tuyến + theo dõi tiến trình)        │
+│  VietmapNavigation (route building + progress tracking)          │
 │      │                                                           │
 │      ▼  ProgressChangeListener.onProgressChange(location, progress)
 │                                                                  │
 │  SnapToRoute                                                     │
-│  (snap GPS thô → điểm trên tuyến đường)                          │
+│  (snap raw GPS → point on the route)                             │
 │      │  snappedLat, snappedLng, snappedBearing                   │
 │      ▼                                                           │
 │  ① updateLocation(snappedLat, snappedLng, speedKmh, bearing)    │
@@ -262,12 +262,12 @@ Dùng khi ứng dụng **đã có hoặc muốn tích hợp điều hướng**. 
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-### Khởi tạo
+### Initialization
 
-`ZoneNetworkManager` được khởi tạo giống Hướng A. Điểm khác biệt nằm ở **nguồn GPS**:
+`ZoneNetworkManager` is initialized the same way as in Approach A. The difference lies in the **GPS source**:
 
 ```java
-// Implement ProgressChangeListener từ Vietmap Navigation SDK
+// Implement ProgressChangeListener from the Vietmap Navigation SDK
 public class MyNavigationActivity extends AppCompatActivity
         implements ProgressChangeListener {
 
@@ -281,15 +281,15 @@ public class MyNavigationActivity extends AppCompatActivity
         speedAlert.setReadyCallback(/* ... */);
     }
 
-    // Vietmap Navigation gọi method này sau mỗi frame GPS
+    // Vietmap Navigation calls this method after every GPS frame
     @Override
     public void onProgressChange(Location location, RouteProgress routeProgress) {
-        // Snap GPS thô về tuyến đường
+        // Snap the raw GPS onto the route
         Location snapped = snapEngine.getSnappedLocation(location, routeProgress);
 
         double speedKmh = location.hasSpeed() ? location.getSpeed() * 3.6 : 0.0;
 
-        // Feed vị trí đã snap vào Speed Alert SDK
+        // Feed the snapped position into the Speed Alert SDK
         speedAlert.updateLocation(snapped.getLatitude(), snapped.getLongitude(),
                                   speedKmh, snapped.getBearing());
         speedAlert.processGps(snapped.getLatitude(), snapped.getLongitude(),
@@ -298,126 +298,140 @@ public class MyNavigationActivity extends AppCompatActivity
 }
 ```
 
-### Xây dựng tuyến đường
+### Building the route
 
-Tham khảo [Tích hợp Vietmap Navigation SDK](https://github.com/vietmap-company/maps-sdk-navigation-android/tree/v2.6.5) để biết cách gọi và khởi động `VietmapNavigation`. Speed Alert SDK không tham gia vào quá trình này — nó chỉ nhận dữ liệu từ `onProgressChange`.
+See [Vietmap Navigation SDK integration](https://github.com/vietmap-company/maps-sdk-navigation-android/tree/v2.6.5) for how to call and start `VietmapNavigation`. The Speed Alert SDK is not involved in this process — it only consumes the data from `onProgressChange`.
 
 ---
 
-## 4. Dữ liệu SDK trả về
+## 4. Data Returned by the SDK
 
-### BitmapCallback — dữ liệu chính
+### BitmapCallback — the primary data
 
-Đây là callback quan trọng nhất, cung cấp toàn bộ thông tin để hiển thị giao diện cảnh báo tốc độ.
+This is the most important callback; it provides all the information needed to render the speed-alert UI.
 
 ```
 void onBitmap(
-    Bitmap currentBmp,      // Biển tốc độ đang áp dụng tại vị trí hiện tại
-    int    speedStatus,     // Trạng thái tốc độ (xem bảng bên dưới)
-    Bitmap nextBmp,         // Biển tốc độ tiếp theo phía trước
-    int    nextDistMeters,  // Khoảng cách (m) đến biển tiếp theo
-    Bitmap cameraBmp,       // Biển camera tốc độ phía trước
-    int    cameraDistMeters,// Khoảng cách (m) đến camera
-    Bitmap tollBmp,         // Biển trạm thu phí phía trước
-    int    tollDistMeters,  // Khoảng cách (m) đến trạm thu phí
-    byte[] voiceWav         // Dữ liệu âm thanh cảnh báo (xem mục 5)
+    Bitmap currentBmp,      // Speed-limit sign currently in effect at the current position
+    int    speedStatus,     // Speed status (see the table below)
+    Bitmap nextBmp,         // Next speed-limit sign ahead
+    int    nextDistMeters,  // Distance (m) to the next sign
+    Bitmap cameraBmp,       // Speed-camera sign ahead
+    int    cameraDistMeters,// Distance (m) to the camera
+    Bitmap tollBmp,         // Toll-booth sign ahead
+    int    tollDistMeters,  // Distance (m) to the toll booth
+    byte[] voiceWav         // Alert audio data (see section 5)
 )
 ```
 
-**Quy tắc null:**
-- Bất kỳ `Bitmap` nào có thể là `null` — nghĩa là không có đối tượng đó trong khu vực hiện tại.
-- Khi `Bitmap` là `null` thì giá trị `distMeters` tương ứng không có nghĩa — bỏ qua.
-- `currentBmp` không có `distMeters` (biển đang áp dụng ngay tại vị trí, không có khoảng cách).
+**Null rules:**
+- Any `Bitmap` may be `null` — meaning there is no such object in the current area.
+- When a `Bitmap` is `null`, the corresponding `distMeters` value is meaningless — ignore it.
+- `currentBmp` has no `distMeters` (the sign applies right at the current position, so there is no distance).
 
-**Ý nghĩa `speedStatus`:**
+**Meaning of `speedStatus`:**
 
-| Giá trị | Ý nghĩa | Gợi ý hiển thị |
+| Value | Meaning | Suggested display |
 |---------|---------|----------------|
-| `0` | Đang trong giới hạn tốc độ | Đồng hồ tốc độ màu bình thường |
-| `1` | Sắp chạm ngưỡng (trong vòng 5 km/h) | Đồng hồ màu vàng / cảnh báo nhẹ |
-| `2` | Đang vượt quá giới hạn | Đồng hồ màu đỏ / cảnh báo mạnh |
+| `0` | Within the speed limit | Normal-colored speedometer |
+| `1` | Approaching the limit (within 5 km/h) | Yellow speedometer / mild warning |
+| `2` | Exceeding the limit | Red speedometer / strong warning |
 
-Callback này chạy trên **main thread** — cập nhật View trực tiếp mà không cần `runOnUiThread`.
+This callback runs on the **main thread** — update Views directly without `runOnUiThread`.
 
 ---
 
-### ReadyCallback — trạng thái engine
+### ReadyCallback — engine state
 
 ```
 void onReady(boolean isReady, int linkCount, int alertCount)
 ```
 
-- `isReady = true`: Engine đã tải xong dữ liệu cho khu vực hiện tại, có thể bắt đầu hiển thị biển báo.
-- `linkCount`: Số đoạn đường trong zone đã tải (dùng để debug).
-- `alertCount`: Số biển báo / camera / trạm thu phí trong zone đã tải.
+- `isReady = true`: The engine has finished loading data for the current area; you can start displaying signs.
+- `linkCount`: Number of road links in the loaded zone (for debugging).
+- `alertCount`: Number of signs / cameras / toll booths in the loaded zone.
 
-> Engine tự động tải lại dữ liệu khi xe di chuyển sang vùng mới — `onReady` sẽ được gọi lại sau mỗi lần tải thành công.
+> The engine automatically reloads data as the vehicle moves into a new area — `onReady` is called again after each successful load.
 
 ---
 
-### ResultCallback — lỗi và trạng thái tải zone
+### ResultCallback — errors and zone-loading status
 
 ```
 void onResult(boolean success, int errorCode, String errorMessage)
 ```
 
-| `errorCode` | Nguyên nhân |
+| `errorCode` | Cause |
 |-------------|-------------|
-| `0` | Thành công |
-| `2003` | API key hết hạn hoặc không hợp lệ |
-| `1001` | Tham số không hợp lệ |
-| `3003` | Loại xe không được hỗ trợ với key này |
-| `< 0` | Lỗi mạng hoặc parse dữ liệu phía client |
+| `0` | Success |
+| `2003` | API key expired or invalid |
+| `1001` | Invalid parameter |
+| `3003` | Vehicle type not supported with this key |
+| `< 0` | Network error or client-side data parsing error |
 
 ---
 
-### VehicleType — loại xe
+### VehicleType — vehicle types
 
 ```java
-// Sử dụng enum VehicleType có sẵn trong SDK
+// Use the VehicleType enum provided by the SDK
 import map.zone.speedalertsdk.VehicleType;
 
 int vehicleTypeValue = VehicleType.CAR.getValue();
 ```
 
-| Enum | Giá trị | Mô tả |
+| Enum | Value | Description |
 |------|---------|-------|
-| `CAR` | `1` | Xe ô tô |
-| `MOTORCYCLE` | `2` | Xe mô tô |
-| `TRUCK` | `3` | Xe tải |
-| `COACH` | `4` | Xe khách |
-| `BUS` | `5` | Xe bus |
-| `TAXI` | `6` | Xe taxi |
-| `BICYCLE` | `7` | Xe đạp |
-| `PEDESTRIAN` | `8` | Người đi bộ |
-| `EMERGENCY` | `9` | Xe ưu tiên |
+| `CAR` | `1` | Car |
+| `MOTORCYCLE` | `2` | Motorcycle |
+| `TRUCK` | `3` | Truck |
+| `COACH` | `4` | Coach |
+| `BUS` | `5` | Bus |
+| `TAXI` | `6` | Taxi |
+| `BICYCLE` | `7` | Bicycle |
+| `PEDESTRIAN` | `8` | Pedestrian |
+| `EMERGENCY` | `9` | Emergency vehicle |
 
-`vehicleType` ảnh hưởng đến giới hạn tốc độ áp dụng — xe tải, xe khách có ngưỡng khác xe con theo luật giao thông Việt Nam.
+`vehicleType` affects the applicable speed limit — trucks and coaches have different thresholds than passenger cars under Vietnamese traffic law.
 
 ---
 
-## 5. Âm thanh cảnh báo
+## 5. Alert Audio
 
-SDK tích hợp sẵn hệ thống phát âm thanh. **Mặc định** (khi không đăng ký `VoiceCallback`), SDK tự động phát các clip WAV qua `MediaPlayer` theo hàng đợi tuần tự.
+The SDK has a built-in audio playback system. **By default** (when no `VoiceCallback` is registered), the SDK automatically plays the WAV clips via `MediaPlayer`, prioritizing more important clips based on an internal priority value.
 
-**Khi nào cần tự xử lý âm thanh:**
+### `VoiceCallback` — new interface in version 2.0.0
+
+Starting with **2.0.0**, `VoiceCallback` is an interface with **two** `onVoice` methods. The engine always calls the three-argument method; the single-argument method is a shorthand kept for backward compatibility.
 
 ```java
-// Đăng ký VoiceCallback chỉ khi ứng dụng cần tùy chỉnh audio engine,
-// mix âm thanh với nguồn khác, hoặc điều kiện hóa việc phát âm
-manager.setVoiceCallback(wavBytes -> {
-    // wavBytes là dữ liệu PCM 16-bit LE, mono, 22050 Hz
-    // Ứng dụng của bạn sẽ chịu trách nhiệm phát âm thanh khi đăng ký callback này
-});
+public interface VoiceCallback {
+    // Required — receives the raw WAV data
+    void onVoice(byte[] wavBytes);
+
+    // Default method — carries the trigger & priority info.
+    // The default implementation just calls onVoice(wavBytes), ignoring trigger/priority.
+    default void onVoice(byte[] wavBytes, int trigger, int priority) {
+        onVoice(wavBytes);
+    }
+}
 ```
 
-> Sau khi đăng ký `VoiceCallback`, built-in `MediaPlayer` của SDK ngừng hoạt động. Pass `null` để khôi phục hành vi mặc định.
+| Parameter | Meaning |
+|---------|---------|
+| `wavBytes` | A complete WAV file (with a RIFF header). |
+| `trigger` | A code for the kind of event that triggered the audio (overspeed, approaching camera, toll booth, …). |
+| `priority` | The clip's priority — **a larger number means higher priority**. Used to decide whether a new clip may interrupt the currently playing one. |
+
+> **Audio format:** `wavBytes` is a complete WAV file with a RIFF header — **read the sample rate / channel count / bit depth from the header** instead of assuming a fixed format. See `VoiceUtils` in the sample app for how to parse the header and play through `AudioTrack` with priority-based interruption.
+
+> Once a `VoiceCallback` is registered, the SDK's built-in player (`MediaPlayer`) stops working — your app is responsible for playing the audio.
 
 ---
 
-## 6. Quản lý vòng đời
+## 6. Lifecycle Management
 
-`ZoneNetworkManager` không tự liên kết với vòng đời Android — ứng dụng cần quản lý thủ công:
+`ZoneNetworkManager` does not bind to the Android lifecycle automatically — the app must manage it manually:
 
 ```java
 public class MyActivity extends AppCompatActivity {
@@ -430,42 +444,41 @@ public class MyActivity extends AppCompatActivity {
         speedAlert = new ZoneNetworkManager(/* credentials, vehicleType, seats, weight */);
         speedAlert.setBitmapCallback(/* ... */);
         speedAlert.setReadyCallback(/* ... */);
-        // Bắt đầu feed GPS (xem Hướng A hoặc B)
+        // Start feeding GPS (see Approach A or B)
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        speedAlert.reset();  // Dừng engine và giải phóng bộ nhớ native
+        speedAlert.reset();  // Stop the engine and free native memory
     }
 }
 ```
 
-**Các method quản lý vòng đời:**
+**Lifecycle management methods:**
 
-| Method | Khi nào gọi |
+| Method | When to call |
 |--------|-------------|
-| `new ZoneNetworkManager(...)` | Khi Activity/Service khởi tạo |
-| `reset()` | Khi kết thúc phiên, đổi loại xe, hoặc `onDestroy()` |
-| Đổi vehicleType | Tạo instance `ZoneNetworkManager` mới với thông số mới, gọi `reset()` trên instance cũ |
+| `new ZoneNetworkManager(...)` | When the Activity/Service is created |
+| `reset()` | At the end of a session, when changing vehicle type, or in `onDestroy()` |
+| Change vehicleType | Create a new `ZoneNetworkManager` instance with the new parameters, and call `reset()` on the old instance |
 
 ---
 
-## 7. Vấn đề thường gặp
+## 7. FAQ
 
-**Q: `onReady` không bao giờ được gọi?**
-Kiểm tra: (1) thiết bị có kết nối Internet, (2) `APP_BUNDLE_ID` khớp với `applicationId` trong `build.gradle.kts`, (3) `SPEED_ALERT_API_KEY_ID` và `SPEED_ALERT_API_KEY` đúng — xem thêm error code từ `ResultCallback`.
+**Q: `onReady` is never called?**
+Check: (1) the device has an Internet connection, (2) `APP_BUNDLE_ID` matches the `applicationId` in `build.gradle.kts`, (3) `SPEED_ALERT_API_KEY_ID` and `SPEED_ALERT_API_KEY` are correct — also check the error code from `ResultCallback`.
 
-**Q: Cần thay đổi loại xe trong lúc đang chạy?**
-Gọi `reset()` trên instance cũ, sau đó tạo `ZoneNetworkManager` mới với `vehicleType` cập nhật và đăng ký lại callback.
+**Q: Need to change the vehicle type at runtime?**
+Call `reset()` on the old instance, then create a new `ZoneNetworkManager` with the updated `vehicleType` and re-register the callbacks.
 
-**Q: App đã có GPS riêng, có cần dùng LocationEngine của Vietmap không?**
-Không bắt buộc. Bất kỳ nguồn GPS nào đều dùng được — chỉ cần gọi `updateLocation()` rồi `processGps()` với dữ liệu tọa độ tương ứng.
+**Q: The app already has its own GPS — do I need to use Vietmap's LocationEngine?**
+Not required. Any GPS source works — just call `updateLocation()` and then `processGps()` with the corresponding coordinate data.
 
 
 ---
 
-## Liên hệ
+## Contact
 - **Vietmap Navigation SDK & Maps:** [maps.vietmap.vn](https://maps.vietmap.vn/)
-- **Hỗ trợ:** [Zalo OA](https://zalo.me/3189066936017422854)
-- **Tham khảo:** [Source](https://github.com/vietmap/MapzoneSpeedAlert-Demo)
+- **Support:** [Zalo OA](https://zalo.me/3189066936017422854)

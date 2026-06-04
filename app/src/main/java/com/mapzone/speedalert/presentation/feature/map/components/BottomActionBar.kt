@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 /**
  * Thanh dưới cùng — đổi hình thái theo trạng thái:
  *  - Idle: Start pill rộng.
- *  - Nav active: status bar (tóm tắt route + V3 + Stop).
+ *  - Nav active: status bar (tóm tắt route + Stop).
  *
  * Caller tự lo padding navigation-bar inset (truyền `bottomInset` qua [modifier]).
  */
@@ -42,8 +42,8 @@ fun BottomActionBar(
     isNavigating: Boolean,
     statusLine: String,
     routeSummary: String?,
-    v3Ready: Boolean,
-    v3StatusText: String,
+    isReady: Boolean,
+    statusText: String,
     onStart: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
@@ -54,8 +54,8 @@ fun BottomActionBar(
         NavStatusBar(
             statusLine = statusLine,
             routeSummary = routeSummary,
-            v3Ready = v3Ready,
-            v3StatusText = v3StatusText,
+            isReady = isReady,
+            statusText = statusText,
             onStop = onStop,
             modifier = modifier,
         )
@@ -85,8 +85,8 @@ private fun IdleStartButton(onStart: () -> Unit, modifier: Modifier = Modifier) 
 private fun NavStatusBar(
     statusLine: String,
     routeSummary: String?,
-    v3Ready: Boolean,
-    v3StatusText: String,
+    isReady: Boolean,
+    statusText: String,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -109,7 +109,7 @@ private fun NavStatusBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                StatusPill(text = v3StatusText, ok = v3Ready)
+                StatusPill(text = statusText, ok = isReady)
             }
             IconButton(
                 onClick = onStop,

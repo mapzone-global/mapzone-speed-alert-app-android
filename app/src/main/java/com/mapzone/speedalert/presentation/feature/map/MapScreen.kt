@@ -329,8 +329,8 @@ fun MapScreen(
             isNavigating = isNavigating,
             statusLine = navState.status,
             routeSummary = navState.routeSummary,
-            v3Ready = alertState.ready,
-            v3StatusText = alertState.statusText,
+            isReady = alertState.ready,
+            statusText = alertState.statusText,
             onStart = {
                 // Guard double-click & re-entry khi đang build route hoặc đã navigating.
                 if (navState.isNavigating || navState.isSpeedAlertOnly || navState.isBuildingRoute) {
@@ -353,7 +353,7 @@ fun MapScreen(
                     return@BottomActionBar
                 }
                 navController.setOrigin(origin)
-                speedAlert.start(vehicleProfile.resolveV3VehicleClass())
+                speedAlert.start(vehicleProfile.resolveVehicleClass())
                 val destination = navState.destination
                 // Trigger smooth nav-camera transition ngay khi click (không đợi state đổi).
                 map.locationComponent.setCameraMode(
@@ -408,7 +408,7 @@ fun MapScreen(
                 navController.setSimulatorSpeed(result.simulatorSpeed)
                 showSettingsDialog = false
                 if (profileChanged && isNavigating) {
-                    speedAlert.start(result.profile.resolveV3VehicleClass())
+                    speedAlert.start(result.profile.resolveVehicleClass())
                 }
             },
         )
