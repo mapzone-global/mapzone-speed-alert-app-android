@@ -8,6 +8,8 @@ import com.mapzone.speedalert.config.AppConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.mapzone.speedalert.core.util.VoiceUtils
+import map.zone.speedalertsdk.VoiceCallback
 import map.zone.speedalertsdk.ZoneNetworkManager
 import java.io.File
 
@@ -18,7 +20,7 @@ data class SignSlot(
 
 data class SpeedAlertUiState(
     val ready: Boolean = false,
-    val statusText: String = "V3: chưa khởi động",
+    val statusText: String = "Chưa khởi động",
     val current: SignSlot = SignSlot(),
     val next: SignSlot = SignSlot(),
     val camera: SignSlot = SignSlot(),
@@ -28,7 +30,7 @@ data class SpeedAlertUiState(
 )
 
 /**
- * Bọc ZoneNetworkManager: khởi tạo bằng V3 credentials từ env, expose state cho UI.
+ * Bọc ZoneNetworkManager: khởi tạo bằng credentials từ env, expose state cho UI.
  * Có thể recreate khi user thay đổi profile (vehicle id khác).
  */
 class SpeedAlertController(private val context: Context) {
@@ -44,11 +46,11 @@ class SpeedAlertController(private val context: Context) {
         val logDir = File(context.filesDir, "logs").apply { if (!exists()) mkdirs() }
         val logFile = File(logDir, "mapzone_native.log")
         val m = ZoneNetworkManager(
-            AppConfig.v3BaseUrl,
-            AppConfig.v3ApiKeyId,
-            AppConfig.v3ApiKey,
-            AppConfig.v3BundleId,
-            AppConfig.v3VehicleId,
+            AppConfig.baseUrl,
+            AppConfig.speedAlertApiKeyId,
+            AppConfig.speedAlertApiKey,
+            AppConfig.appBundleId,
+            AppConfig.vehicleId,
             vehicleType, 1, 1.0,
         )
         m.logFilePath = logFile.absolutePath
@@ -69,22 +71,33 @@ class SpeedAlertController(private val context: Context) {
         m.setReadyCallback { isReady, linkCount, alertCount ->
             _state.value = _state.value.copy(
                 ready = isReady,
-                statusText = if (isReady) "V3: sẵn sàng — $linkCount links, $alertCount alerts"
-                else "V3: tải dữ liệu thất bại",
+                statusText = if (isReady) "Sẵn sàng — $linkCount links, $alertCount alerts"
+                else "Tải dữ liệu thất bại",
             )
         }
         m.setResultCallback { success, errorCode, errorMessage ->
             if (!success && errorCode != 0) {
-                Log.w(tag, "V3 error code=$errorCode msg=$errorMessage")
+                Log.w(tag, "Error code=$errorCode msg=$errorMessage")
                 _state.value = _state.value.copy(
-                    errorMessage = "V3 lỗi $errorCode: $errorMessage"
+                    errorMessage = "Lỗi $errorCode: $errorMessage"
                 )
             }
         }
+//        Custom voice handling
+//        m.setVoiceCallback {
+//            object : VoiceCallback {
+//                override fun onVoice(voiceData: ByteArray) {
+//                    onVoice(voiceData, trigger = 0, priority = 0)
+//                }
+//
+//                override fun onVoice(wavBytes: ByteArray, trigger: Int, priority: Int) {
+//                    VoiceUtils.playVoice(wavBytes, trigger, priority)
+//                }
+//            }
+//        }
         manager = m
     }
 
-    /** Đẩy GPS update vào engine V3. */
     fun feedLocation(
         lat: Double,
         lng: Double,
@@ -93,7 +106,6 @@ class SpeedAlertController(private val context: Context) {
         accuracy: Double
     ) {
         val m = manager ?: return
-        Log.d(tag, "feedLocation: lat=$lat lng=$lng speedKmh=$speedKmh heading=$heading accuracy=$accuracy")
         m.updateLocation(lat, lng, speedKmh, heading)
         m.processGps(lat, lng, heading, speedKmh, accuracy)
     }
@@ -123,6 +135,7 @@ class SpeedAlertController(private val context: Context) {
     fun release() {
         runCatching { manager?.reset() }
         manager = null
+        VoiceUtils.stop()
         _state.value = SpeedAlertUiState()
     }
 }
