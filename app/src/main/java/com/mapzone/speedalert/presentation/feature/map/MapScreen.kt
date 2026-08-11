@@ -274,6 +274,9 @@ fun MapScreen(
             next = alertState.next,
             camera = alertState.camera,
             toll = alertState.toll,
+            stopRestriction = alertState.stopRestriction,
+            accessRestriction = alertState.accessRestriction,
+            buildupArea = alertState.buildupArea,
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(top = statusBarTop + 16.dp, start = 12.dp),

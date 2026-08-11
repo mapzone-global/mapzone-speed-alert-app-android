@@ -79,6 +79,7 @@ class NavigationController(
                 speedKmh = speedKmh,
                 heading = loc.bearing.toDouble(),
                 accuracy = loc.accuracy.toDouble(),
+                fixLocationTime = loc.time
             )
         }
 
@@ -281,6 +282,7 @@ class NavigationController(
             speedKmh = speedKmh,
             heading = snapped.bearing.toDouble(),
             accuracy = loc.accuracy.toDouble(),
+            fixLocationTime = loc.time
         )
     }
 }
