@@ -1,0 +1,11 @@
+## 
+
+sdk.dir=/Users/nguyentoan/Library/Android/sdk
+
+# Replace with your real values; obtained from https://maps.vietmap.vn/console/register
+VIETMAP_API_KEY=<YOUR_VIETMAP_API_KEY>
+VIETMAP_MAP_KEY=<YOUR_TILEMAP_KEY>
+BASE_URL=https://driving.map.zone
+SPEED_ALERT_API_KEY_ID=<YOUR_SPEED_API_KEY_ID>
+SPEED_ALERT_API_KEY=<YOUR_SPEED_API_KEY>
+VEHICLE_ID=<YOUR_VEHICLE_ID>
