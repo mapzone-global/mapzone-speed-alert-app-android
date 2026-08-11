@@ -34,8 +34,7 @@ android {
         buildConfigField("String", "BASE_URL", "\"${env("BASE_URL", "https://driving.map.zone")}\"")
         buildConfigField("String", "SPEED_ALERT_API_KEY_ID", "\"${env("SPEED_ALERT_API_KEY_ID")}\"")
         buildConfigField("String", "SPEED_ALERT_API_KEY", "\"${env("SPEED_ALERT_API_KEY")}\"")
-        buildConfigField("String", "APP_BUNDLE_ID", "\"${env("APP_BUNDLE_ID", "mapzone.prod.test")}\"")
-        buildConfigField("String", "VEHICLE_ID", "\"${env("VEHICLE_ID", "10")}\"")
+        buildConfigField("String", "VEHICLE_ID", "\"${env("VEHICLE_ID")}\"")
     }
 
     buildTypes {

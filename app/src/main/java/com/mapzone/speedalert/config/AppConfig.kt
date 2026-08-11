@@ -8,7 +8,6 @@ object AppConfig {
     val baseUrl: String = BuildConfig.BASE_URL
     val speedAlertApiKeyId: String = BuildConfig.SPEED_ALERT_API_KEY_ID
     val speedAlertApiKey: String = BuildConfig.SPEED_ALERT_API_KEY
-    val appBundleId: String = BuildConfig.APP_BUNDLE_ID
     val vehicleId: String = BuildConfig.VEHICLE_ID
 
     val styleUrl: String
