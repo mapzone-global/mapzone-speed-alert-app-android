@@ -21,6 +21,8 @@ class SearchHistoryStore(private val context: Context) {
     val history: Flow<List<HistoryEntry>> = context.dataStore.data.map { prefs ->
         prefs[HISTORY_KEY]?.let { json ->
             runCatching { gson.fromJson<List<HistoryEntry>>(json, type) }.getOrNull()
+                // Dữ liệu cũ có thể chứa refId trùng -> LazyColumn key bị duplicate và crash.
+                ?.distinctBy { it.refId }
         } ?: emptyList()
     }
 

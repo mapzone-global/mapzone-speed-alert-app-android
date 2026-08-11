@@ -85,11 +85,12 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
             _error.value = null
             try {
                 val focusStr = focus?.let { "${it.first},${it.second}" }
+                // API có thể trả về trùng ref_id -> LazyColumn key bị duplicate và crash.
                 _suggestions.value = api.autocomplete(
                     apikey = AppConfig.vietmapApiKey,
                     text = text,
                     focus = focusStr,
-                )
+                ).distinctBy { it.refId }
             } catch (t: Throwable) {
                 _error.value = t.message
                 _suggestions.value = emptyList()
